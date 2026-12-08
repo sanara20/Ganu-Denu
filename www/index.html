@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5F5A">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>ගනු . දෙනු</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+Sinhala:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow ledger column. Summary strip, tabs, cards with right-aligned amounts, bottom-right add button. */
+:root {
+  --bg: #F2F5F4;
+  --surface: #FFFFFF;
+  --fg: #14201F;
+  --muted: #5B6B69;
+  --line: #D7E0DE;
+  --accent: #0F5F5A;
+  --accent-fg: #FFFFFF;
+  --warn: #B3261E;
+  --warn-bg: #FCE9E7;
+  --ok: #2F6B3A;
+  --ok-bg: #E6F2E8;
+  --font: "Inter", "Noto Sans Sinhala", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1413; --surface: #151E1D; --fg: #E6EEEC; --muted: #93A5A2; --line: #263433;
+    --accent: #4CC2B8; --accent-fg: #062321; --warn: #FF8A80; --warn-bg: #3A1815;
+    --ok: #7CCB8A; --ok-bg: #17291B; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1413; --surface: #151E1D; --fg: #E6EEEC; --muted: #93A5A2; --line: #263433;
+  --accent: #4CC2B8; --accent-fg: #062321; --warn: #FF8A80; --warn-bg: #3A1815;
+  --ok: #7CCB8A; --ok-bg: #17291B; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.55;
+  padding-block: 20px 110px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; text-wrap: balance; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.summary { background: var(--accent); color: var(--accent-fg); border-radius: 14px; padding: 16px 18px; }
+.summary .lbl { font-size: .85rem; opacity: .85; }
+.summary .big { font-size: 2rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.summary .meta { font-size: .9rem; opacity: .9; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+.notice { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; font-size: .88rem; color: var(--muted); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+.tabs { display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.tab { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font-weight: 500; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.tab .c { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 4px; }
+
+.search { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+
+.list { display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.late { border-color: var(--warn); }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.name { font-weight: 700; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
+.amt { font-weight: 700; font-size: 1.1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.card.done .amt { color: var(--ok); }
+.meta2 { color: var(--muted); font-size: .88rem; display: flex; flex-direction: column; gap: 2px; }
+.badge { display: inline-block; font-size: .8rem; font-weight: 500; padding: 1px 9px; border-radius: 99px; }
+.badge.late { background: var(--warn-bg); color: var(--warn); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.note { font-size: .9rem; overflow-wrap: anywhere; }
+.pays { margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid var(--line); }
+.btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-weight: 500; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--warn); }
+.btn.danger.sure { background: var(--warn); border-color: var(--warn); color: var(--surface); }
+.empty { text-align: center; color: var(--muted); padding: 28px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+
+.fab { position: fixed; z-index: 5; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); min-height: 52px; padding: 0 20px; border-radius: 99px; border: 0; background: var(--accent); color: var(--accent-fg); font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+
+.overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; background: var(--surface); color: var(--fg); border-radius: 18px 18px 0 0; padding: 18px 16px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet h2 { margin: 0; font-size: 1.15rem; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: .88rem; color: var(--muted); }
+.field input, .field textarea { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; }
+.field textarea { min-height: 110px; resize: vertical; }
+.hint { font-size: .88rem; color: var(--muted); margin: 0; }
+.err { color: var(--warn); font-size: .88rem; min-height: 1.2em; margin: 0; }
+.sheet-acts { display: flex; gap: 8px; }
+.sheet-acts .btn { flex: 1; }
+
+.hdr { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.menu-btn { white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand img { width: 36px; height: 36px; border-radius: 9px; }
+.sec { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sec h3 { margin: 0; font-size: 1rem; }
+.sec textarea { width: 100%; min-height: 90px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; font-size: .85rem; }
+.filebtn { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; font-weight: 500; cursor: pointer; position: relative; overflow: hidden; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.about { text-align: center; color: var(--muted); font-size: .88rem; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.about img { width: 72px; height: 72px; object-fit: contain; }
+.about b { color: var(--fg); font-size: 1rem; }
+.toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: up .18s ease-out; }
+  @keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div class="brand"><img id="hdrLogo" src="logo.png" alt="" hidden><h1>ගනු . දෙනු</h1></div>
+    <button class="btn menu-btn" id="menuBtn" type="button">Backup / ගැන</button>
+  </header>
+
+  <section class="summary" aria-label="සාරාංශය">
+    <div class="lbl">ආපසු ලැබිය යුතු මුළු මුදල</div>
+    <div class="big" id="sumAmt">රු. 0</div>
+    <div class="meta" id="sumMeta"></div>
+  </section>
+
+  <div class="notice" id="bkNotice" hidden>
+    <span id="bkText"></span>
+    <button class="btn" id="bkNow" type="button">Backup</button>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="open" id="tab-open" type="button"></button>
+    <button class="tab" role="tab" data-tab="done" id="tab-done" type="button"></button>
+    <button class="tab" role="tab" data-tab="all" id="tab-all" type="button"></button>
+  </div>
+
+  <input class="search" id="search" type="search" placeholder="නමෙන් සොයන්න" aria-label="නමෙන් සොයන්න" autocomplete="off">
+
+  <ul class="list" id="list"></ul>
+</div>
+
+<button class="fab" id="fab" type="button">＋ අලුතින් එක් කරන්න</button>
+<div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  var KEY = "athmaru.v1";
+  var items = [], tab = "open", query = "", delId = null, toastTimer = null;
+  var $ = function (s) { return document.querySelector(s); };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var o = JSON.parse(raw); if (o && Array.isArray(o.items)) { items = o.items; return true; } }
+    } catch (e) {}
+    return false;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: items })); } catch (e) {} }
+
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function today() { return ymd(new Date()); }
+  function shift(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  function dnum(s) { var p = s.split("-").map(Number); return Date.UTC(p[0], p[1] - 1, p[2]) / 864e5; }
+  function diff(a, b) { return Math.round(dnum(b) - dnum(a)); }
+  function fmt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  var paid = function (it) { return r2(it.pays.reduce(function (s, p) { return s + p.a; }, 0)); };
+  var left = function (it) { return r2(it.amount - paid(it)); };
+  var isDone = function (it) { return left(it) <= 0; };
+  var lastPay = function (it) { return it.pays.reduce(function (m, p) { return p.d > m ? p.d : m; }, ""); };
+  var isLate = function (it) { return !isDone(it) && it.due && it.due < today(); };
+
+  function examples() {
+    return [
+      { id: uid(), ex: true, name: "සුනිල් අයියා", amount: 5000, given: shift(-20), due: shift(-3), note: "උදාහරණයක්", pays: [] },
+      { id: uid(), ex: true, name: "කමලා නංගි", amount: 10000, given: shift(-9), due: shift(6), note: "", pays: [{ d: shift(-2), a: 4000 }] },
+      { id: uid(), ex: true, name: "රවී", amount: 2500, given: shift(-30), due: "", note: "", pays: [{ d: shift(-12), a: 2500 }] }
+    ];
+  }
+
+  function toast(msg) {
+    var t = $("#toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+
+  function sortOpen(a, b) {
+    var la = isLate(a) ? 0 : 1, lb = isLate(b) ? 0 : 1;
+    if (la !== lb) return la - lb;
+    var da = a.due || "9999", db = b.due || "9999";
+    if (da !== db) return da < db ? -1 : 1;
+    return a.given < b.given ? -1 : a.given > b.given ? 1 : 0;
+  }
+
+  function render() {
+    var open = items.filter(function (i) { return !isDone(i); });
+    var done = items.filter(isDone);
+    var total = r2(open.reduce(function (s, i) { return s + left(i); }, 0));
+    var people = {};
+    open.forEach(function (i) { people[i.name.trim().toLowerCase()] = 1; });
+    var late = open.filter(isLate).length;
+
+    $("#sumAmt").textContent = "රු. " + fmt(total);
+    $("#sumMeta").innerHTML = "<span>" + Object.keys(people).length + " දෙනෙක්ගෙන්</span>" +
+      (late ? "<span>ප්‍රමාද වූ සටහන් " + late + "</span>" : "<span>ප්‍රමාද වූ ඒවා නැත</span>");
+
+    $("#tab-open").innerHTML = "ලැබිය යුතු<span class='c'>" + open.length + "</span>";
+    $("#tab-done").innerHTML = "පියවූ<span class='c'>" + done.length + "</span>";
+    $("#tab-all").innerHTML = "සියල්ල<span class='c'>" + items.length + "</span>";
+    ["open", "done", "all"].forEach(function (k) { $("#tab-" + k).setAttribute("aria-selected", String(tab === k)); });
+
+    bkNotice();
+    var q = query.trim().toLowerCase();
+    var shown = (tab === "open" ? open : tab === "done" ? done : items).filter(function (i) {
+      return !q || i.name.toLowerCase().indexOf(q) !== -1;
+    });
+    shown = shown.slice().sort(function (a, b) {
+      var da = isDone(a), db = isDone(b);
+      if (da !== db) return da ? 1 : -1;
+      if (!da) return sortOpen(a, b);
+      return lastPay(a) < lastPay(b) ? 1 : -1;
+    });
+
+    var list = $("#list");
+    if (!shown.length) {
+      var msg = q ? "“" + esc(query) + "” නමින් සටහනක් නැත." :
+        tab === "done" ? "තවම පියවූ සටහන් නැත." :
+        "ආපහු ලැබිය යුතු ඒවා නැත. පහළ දකුණු කෙළවරේ ＋ බොත්තමෙන් එකතු කරන්න.";
+      list.innerHTML = "<li class='empty'>" + msg + "</li>";
+      return;
+    }
+    list.innerHTML = shown.map(card).join("");
+  }
+
+  function card(it) {
+    var done = isDone(it), late = isLate(it), now = today();
+    var n = diff(it.given, now);
+    var given = "දුන් දිනය " + it.given + " · " + (n <= 0 ? "අද" : "දින " + n + " කට පෙර");
+    var dueLine = "";
+    if (done) {
+      dueLine = "<span class='badge ok'>පියවා ඇත</span> පියවූ දිනය " + lastPay(it);
+    } else if (it.due) {
+      var dd = diff(now, it.due);
+      dueLine = dd < 0 ? "<span class='badge late'>දින " + (-dd) + " කින් ප්‍රමාදයි</span> පියවීමට එකඟ වූ දිනය " + it.due :
+        dd === 0 ? "<span class='badge late'>අද ආපහු දෙන්න ඇත</span>" :
+        "පියවීමට එකඟ වූ දිනය " + it.due + " (දින " + dd + " කින්)";
+    }
+    var got = paid(it);
+    var partial = got > 0 && !done ? "මුළු රු. " + fmt(it.amount) + " · ලැබී ඇත රු. " + fmt(got) : "";
+    var pays = it.pays.length ? "<ul class='pays'>" + it.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (p) {
+      return "<li>" + p.d + " · රු. " + fmt(p.a) + " ලැබුණා</li>";
+    }).join("") + "</ul>" : "";
+    var del = delId === it.id;
+    return "<li class='card" + (done ? " done" : "") + (late ? " late" : "") + "'>" +
+      "<div class='row'><span class='name'>" + esc(it.name) + "</span><span class='amt'>රු. " + fmt(done ? it.amount : left(it)) + "</span></div>" +
+      "<div class='meta2'><span>" + given + "</span>" + (partial ? "<span>" + partial + "</span>" : "") + (dueLine ? "<span>" + dueLine + "</span>" : "") + "</div>" +
+      (it.note ? "<div class='note'>" + esc(it.note) + "</div>" : "") + pays +
+      "<div class='acts'>" +
+      (done ? "" : "<button class='btn main' type='button' data-act='pay' data-id='" + it.id + "'>ආපහු ලැබුණා</button>") +
+      (done ? "" : "<button class='btn' type='button' data-act='msg' data-id='" + it.id + "'>මතක් කිරීමේ පණිවිඩය</button>") +
+      "<button class='btn' type='button' data-act='edit' data-id='" + it.id + "'>වෙනස් කරන්න</button>" +
+      "<button class='btn danger" + (del ? " sure" : "") + "' type='button' data-act='del' data-id='" + it.id + "'>" + (del ? "ස්ථිරයි, මකන්න" : "මකන්න") + "</button>" +
+      "</div></li>";
+  }
+
+  /* ---------- sheet ---------- */
+  function openSheet(html, focusSel) {
+    $("#sheet").innerHTML = html; $("#overlay").hidden = false;
+    var f = focusSel && $(focusSel); if (f) setTimeout(function () { f.focus(); }, 30);
+  }
+  function closeSheet() { $("#overlay").hidden = true; $("#sheet").innerHTML = ""; }
+  function setErr(m) { var e = $("#err"); if (e) e.textContent = m; }
+
+  function formSheet(it) {
+    var edit = !!it;
+    openSheet(
+      "<form id='form' novalidate><h2>" + (edit ? "සටහන වෙනස් කරන්න" : "අලුත් ගනුදෙනුවක්") + "</h2>" +
+      "<div class='field'><label for='f-name'>නම</label><input id='f-name' type='text' autocomplete='off' value='" + esc(edit ? it.name : "") + "'></div>" +
+      "<div class='field'><label for='f-amount'>මුදල (රු.)</label><input id='f-amount' type='number' inputmode='decimal' step='0.01' min='0' value='" + (edit ? it.amount : "") + "'></div>" +
+      "<div class='field'><label for='f-given'>දුන් දිනය</label><input id='f-given' type='date' value='" + (edit ? it.given : today()) + "'></div>" +
+      "<div class='field'><label for='f-due'>පියවීමට එකඟ වූ දිනය (අවශ්‍ය නම්)</label><input id='f-due' type='date' value='" + (edit ? it.due || "" : "") + "'></div>" +
+      "<div class='field'><label for='f-note'>සටහනක් (අවශ්‍ය නම්)</label><input id='f-note' type='text' autocomplete='off' value='" + esc(edit ? it.note || "" : "") + "'></div>" +
+      "<p class='err' id='err'></p>" +
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='submit'>සුරකින්න</button></div></form>",
+      "#f-name");
+    $("#form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("#f-name").value.trim(), amount = r2(parseFloat($("#f-amount").value));
+      var given = $("#f-given").value, due = $("#f-due").value, note = $("#f-note").value.trim();
+      if (!name) return setErr("නම ඇතුළත් කරන්න");
+      if (!(amount > 0)) return setErr("මුදල නිවැරදිව ඇතුළත් කරන්න");
+      if (!given) return setErr("ගත් දවස තෝරන්න");
+      if (due && due < given) return setErr("පියවීමට නියමිත දවස, ගත් දවසට කලින් විය නොහැක");
+      if (edit) {
+        if (amount < paid(it)) return setErr("දැනට ලැබී ඇති මුදලට (රු. " + fmt(paid(it)) + ") වඩා අඩු කළ නොහැක");
+        it.name = name; it.amount = amount; it.given = given; it.due = due; it.note = note;
+      } else {
+        items = items.filter(function (i) { return !i.ex; });
+        items.push({ id: uid(), name: name, amount: amount, given: given, due: due, note: note, pays: [] });
+      }
+      save(); closeSheet(); tab = "open"; render(); toast("සුරැකුණා");
+    });
+  }
+
+  function paySheet(it) {
+    openSheet(
+      "<form id='form' novalidate><h2>" + esc(it.name) + " – ආපහු ලැබුණා</h2>" +
+      "<p class='hint'>ඉතිරි මුදල රු. " + fmt(left(it)) + ". කොටසක් පමණක් ලැබුණා නම් ඒ මුදල ඇතුළත් කරන්න.</p>" +
+      "<div class='field'><label for='p-amount'>ලැබුණු මුදල (රු.)</label><input id='p-amount' type='number' inputmode='decimal' step='0.01' min='0' value='" + left(it) + "'></div>" +
+      "<div class='field'><label for='p-date'>පියවූ දිනය</label><input id='p-date' type='date' value='" + today() + "'></div>" +
+      "<p class='err' id='err'></p>" +
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='submit'>සුරකින්න</button></div></form>",
+      "#p-amount");
+    $("#form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var a = r2(parseFloat($("#p-amount").value)), d = $("#p-date").value;
+      if (!(a > 0)) return setErr("මුදල නිවැරදිව ඇතුළත් කරන්න");
+      if (a > left(it)) return setErr("ඉතිරි මුදලට (රු. " + fmt(left(it)) + ") වඩා වැඩියි");
+      if (!d) return setErr("පියවූ දිනය තෝරන්න");
+      if (d < it.given) return setErr("පියවූ දිනය, ගත් දිනයට කලින් විය නොහැක");
+      it.pays.push({ d: d, a: a }); save(); closeSheet(); render();
+      toast(isDone(it) ? "සම්පූර්ණයෙන් පියවුණා" : "කොටසක් ලැබුණා ලෙස සටහන් කළා");
+    });
+  }
+
+  function reminderText(it) {
+    return it.name + ", " + it.given + " දින ඔබ ගත් රු. " + fmt(left(it)) + " ක මුදල ආපහු දෙන්න අමතක කරන්න එපා. ස්තූතියි.";
+  }
+  function msgSheet(text) {
+    openSheet("<h2>මතක් කිරීමේ පණිවිඩය</h2><p class='hint'>Copy කර WhatsApp හෝ SMS එකකට paste කරන්න.</p>" +
+      "<div class='field'><label for='m-text'>පණිවිඩය</label><textarea id='m-text' readonly>" + esc(text) + "</textarea></div>" +
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>වසන්න</button><button class='btn main' type='button' id='m-copy'>Copy කරන්න</button></div>", "#m-text");
+    var ta = $("#m-text"); ta.select();
+    $("#m-copy").addEventListener("click", function () { copy(text, ta); });
+  }
+  function copy(text, ta) {
+    var ok = function () { toast("පණිවිඩය copy වුණා"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, function () { ta.focus(); ta.select(); toast("අකුරු තෝරා ඇත. Copy කරන්න"); });
+    } else { ta.focus(); ta.select(); toast("අකුරු තෝරා ඇත. Copy කරන්න"); }
+  }
+
+  /* ---------- events ---------- */
+  $("#fab").addEventListener("click", function () { formSheet(null); });
+  $("#tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) { tab = b.getAttribute("data-tab"); render(); } });
+  $("#search").addEventListener("input", function (e) { query = e.target.value; render(); });
+  $("#overlay").addEventListener("click", function (e) { if (e.target.id === "overlay" || e.target.closest("[data-close]")) closeSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#overlay").hidden) closeSheet(); });
+
+  $("#list").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+    var it = items.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    if (act === "pay") paySheet(it);
+    else if (act === "edit") formSheet(it);
+    else if (act === "msg") {
+      var text = reminderText(it);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("පණිවිඩය copy වුණා. WhatsApp හෝ SMS එකට paste කරන්න"); }, function () { msgSheet(text); });
+      } else msgSheet(text);
+    } else if (act === "del") {
+      if (delId === id) { items = items.filter(function (x) { return x.id !== id; }); delId = null; save(); render(); toast("මකා දැමුවා"); }
+      else { delId = id; render(); setTimeout(function () { if (delId === id) { delId = null; render(); } }, 4000); }
+    }
+  });
+
+
+  /* ---------- backup / restore / about ---------- */
+  var BKEY = "athmaru.backup.last";
+  function lastBackup() { try { return localStorage.getItem(BKEY) || ""; } catch (e) { return ""; } }
+  function markBackup() { try { localStorage.setItem(BKEY, today()); } catch (e) {} }
+  function stamp() { var d = new Date(); return ymd(d) + "-" + pad(d.getHours()) + "." + pad(d.getMinutes()); }
+  function backupText() { return JSON.stringify({ app: "ganu-denu", v: 1, saved: new Date().toISOString(), items: items }, null, 1); }
+  function cap(n) {
+    try { var C = window.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) return C.registerPlugin(n); } catch (e) {}
+    return null;
+  }
+  function parseBackup(t) {
+    var o; try { o = JSON.parse(t); } catch (e) { return null; }
+    if (!o || !Array.isArray(o.items)) return null;
+    var out = [];
+    for (var k = 0; k < o.items.length; k++) {
+      var i = o.items[k];
+      if (!i || typeof i.name !== "string" || !(i.amount > 0) || typeof i.given !== "string" || !Array.isArray(i.pays)) return null;
+      out.push({ id: i.id || uid(), name: i.name, amount: r2(i.amount), given: i.given, due: typeof i.due === "string" ? i.due : "", note: typeof i.note === "string" ? i.note : "",
+        pays: i.pays.filter(function (p) { return p && typeof p.d === "string" && p.a > 0; }).map(function (p) { return { d: p.d, a: r2(p.a) }; }) });
+    }
+    return out;
+  }
+  function bkNotice() {
+    var last = lastBackup(), days = last ? diff(last, today()) : 999;
+    var show = items.length > 0 && days >= 3;
+    $("#bkNotice").hidden = !show;
+    if (show) $("#bkText").textContent = "⚠ Backup එකක් ගන්න. අන්තිමට Backup කළේ " + (last ? "දින " + days + " කට කලින්." : "කවදාවත් නැත.");
+  }
+  function copyBackup() {
+    var text = backupText();
+    var fail = function () {
+      var o = $("#bk-out"); if (o) { o.value = text; o.hidden = false; o.focus(); o.select(); }
+      toast("අකුරු තෝරා ඇත. Copy කර Notes හෝ WhatsApp එකක සේව් කරන්න");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { markBackup(); render(); toast("Backup එක copy වුණා. WhatsApp හෝ Notes එකක paste කර තබාගන්න"); }, fail);
+    } else fail();
+  }
+  function shareBackup() {
+    var FS = cap("Filesystem"), SH = cap("Share");
+    if (!(FS && SH)) { copyBackup(); return; }
+    var name = "GanuDenu-backup-" + stamp() + ".txt";
+    FS.writeFile({ path: name, data: backupText(), directory: "CACHE", encoding: "utf8" })
+      .then(function (r) { return SH.share({ title: name, url: r.uri }); })
+      .then(function () { markBackup(); render(); toast("Backup එක share කළා"); })
+      .catch(function (e) { if (!/cancel/i.test(String(e && e.message || e))) copyBackup(); });
+  }
+  function confirmRestore(list) {
+    openSheet("<h2>Restore කරන්නද?</h2><p class='hint'>මේ Backup එකේ සටහන් " + list.length + " ක් තියෙනවා. දැනට ඇප් එකේ තියෙන සටහන් " + items.length + " ක් මේවායින් ප්‍රතිස්ථාපනය වෙනවා.</p>" +
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='button' id='bk-go'>Restore කරන්න</button></div>");
+    $("#bk-go").addEventListener("click", function () { items = list; save(); markBackup(); closeSheet(); tab = "open"; render(); toast("Restore වුණා"); });
+  }
+  function tryRestore(text) {
+    var list = parseBackup(text);
+    if (!list) return setErr("මේ Backup එක හඳුනාගත නොහැක. Backup කළ ගොනුව හෝ අකුරු සම්පූර්ණයෙන් paste කරන්න");
+    confirmRestore(list);
+  }
+  function menuSheet() {
+    var last = lastBackup();
+    openSheet(
+      "<h2>Backup / Restore</h2>" +
+      "<p class='hint'>ඇප් එක අලුත් කරන්න කලින් හෝ phone එක මාරු කරන්න කලින් Backup එකක් ගන්න. සටහන් තියෙන්නේ මේ phone එකේ පමණයි. අන්තිම Backup එක: " + (last || "නැත") + "</p>" +
+      "<div class='sheet-acts'><button class='btn main' type='button' id='bk-share'>Share කරන්න</button><button class='btn' type='button' id='bk-copy'>Copy කරන්න</button></div>" +
+      "<textarea id='bk-out' readonly hidden aria-label='Backup අකුරු'></textarea>" +
+      "<div class='sec'><h3>Restore කරන්න</h3>" +
+      "<label class='filebtn'>Backup ගොනුවක් තෝරන්න<input id='bk-file' type='file' accept='.txt,.json,text/plain,application/json'></label>" +
+      "<textarea id='bk-paste' placeholder='නැත්නම් copy කළ Backup අකුරු මෙතන paste කරන්න' aria-label='Backup අකුරු paste කරන්න'></textarea>" +
+      "<button class='btn' type='button' id='bk-restore'>Paste කළ Backup එක Restore කරන්න</button>" +
+      "<p class='err' id='err'></p></div>" +
+      "<div class='sec about'><img id='logo' src='logo.png' alt='' hidden><b>ගනු . දෙනු</b><span>Made by Nalin Ranasinghe</span><span>with Claude.ai</span><span>Version 1.0</span></div>" +
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>වසන්න</button></div>");
+    var lg = $("#logo"); lg.onload = function () { lg.hidden = false; };
+    $("#bk-share").addEventListener("click", shareBackup);
+    $("#bk-copy").addEventListener("click", copyBackup);
+    $("#bk-restore").addEventListener("click", function () {
+      var t = $("#bk-paste").value.trim(); if (!t) return setErr("පළමුව Backup අකුරු paste කරන්න");
+      tryRestore(t);
+    });
+    $("#bk-file").addEventListener("change", function (e) {
+      var fl = e.target.files && e.target.files[0]; if (!fl) return;
+      var r = new FileReader();
+      r.onload = function () { tryRestore(String(r.result)); };
+      r.onerror = function () { setErr("ගොනුව කියවිය නොහැකි වුණා"); };
+      r.readAsText(fl);
+    });
+  }
+  var hl = $("#hdrLogo"); hl.onload = function () { hl.hidden = false; }; if (hl.complete && hl.naturalWidth) hl.hidden = false;
+  $("#menuBtn").addEventListener("click", menuSheet);
+  $("#bkNow").addEventListener("click", menuSheet);
+
+  load();
+  items = items.filter(function (i) { return !i.ex; });
+  render();
+})();
+</script>
+
+</body>
+</html>
