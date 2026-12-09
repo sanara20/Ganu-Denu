@@ -24,19 +24,21 @@
   --warn-bg: #FCE9E7;
   --ok: #2F6B3A;
   --ok-bg: #E6F2E8;
+  --in: #8A5A00;
+  --in-bg: #FBF0D9;
   --font: "Inter", "Noto Sans Sinhala", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0D1413; --surface: #151E1D; --fg: #E6EEEC; --muted: #93A5A2; --line: #263433;
     --accent: #4CC2B8; --accent-fg: #062321; --warn: #FF8A80; --warn-bg: #3A1815;
-    --ok: #7CCB8A; --ok-bg: #17291B; color-scheme: dark;
+    --ok: #7CCB8A; --ok-bg: #17291B; --in: #F0C060; --in-bg: #352A10; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0D1413; --surface: #151E1D; --fg: #E6EEEC; --muted: #93A5A2; --line: #263433;
   --accent: #4CC2B8; --accent-fg: #062321; --warn: #FF8A80; --warn-bg: #3A1815;
-  --ok: #7CCB8A; --ok-bg: #17291B; color-scheme: dark;
+  --ok: #7CCB8A; --ok-bg: #17291B; --in: #F0C060; --in-bg: #352A10; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -55,7 +57,9 @@ button { cursor: pointer; }
 
 .summary { background: var(--accent); color: var(--accent-fg); border-radius: 14px; padding: 16px 18px; }
 .summary .lbl { font-size: .85rem; opacity: .85; }
-.summary .big { font-size: 2rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.sums { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sums > div { min-width: 0; }
+.summary .big { font-size: 1.4rem; overflow-wrap: anywhere; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .summary .meta { font-size: .9rem; opacity: .9; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 
 .notice { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; font-size: .88rem; color: var(--muted); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
@@ -104,6 +108,18 @@ button { cursor: pointer; }
 .hdr { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .menu-btn { white-space: nowrap; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tag { display: inline-block; font-size: .75rem; font-weight: 500; padding: 0 8px; margin-right: 6px; border-radius: 99px; vertical-align: 1px; }
+.tag.in { background: var(--in-bg); color: var(--in); }
+.tag.out { background: var(--ok-bg); color: var(--ok); }
+.seg { display: flex; gap: 6px; }
+.segopt { flex: 1; position: relative; color: var(--fg); }
+.segopt input { position: absolute; inset: 0; opacity: 0; width: 100%; min-height: 0; cursor: pointer; }
+.segopt span { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; font-weight: 500; font-size: .95rem; color: var(--fg); }
+.segopt input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.segopt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand img { width: 36px; height: 36px; border-radius: 9px; }
 .sec { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sec h3 { margin: 0; font-size: 1rem; }
@@ -125,12 +141,14 @@ button { cursor: pointer; }
 <div class="wrap">
   <header class="hdr">
     <div class="brand"><img id="hdrLogo" src="logo.png" alt="" hidden><h1>ගනු . දෙනු</h1></div>
-    <button class="btn menu-btn" id="menuBtn" type="button">Backup / ගැන</button>
+    <button class="btn menu-btn" id="menuBtn" type="button">Backup / Restore</button>
   </header>
 
   <section class="summary" aria-label="සාරාංශය">
-    <div class="lbl">ආපසු ලැබිය යුතු මුළු මුදල</div>
-    <div class="big" id="sumAmt">රු. 0</div>
+    <div class="sums">
+      <div><div class="lbl">ආපසු ලැබිය යුතු මුළු මුදල</div><div class="big" id="sumAmt">රු. 0</div></div>
+      <div><div class="lbl">ආපසු ගෙවිය යුතු මුළු මුදල</div><div class="big" id="sumAmtIn">රු. 0</div></div>
+    </div>
     <div class="meta" id="sumMeta"></div>
   </section>
 
@@ -145,6 +163,12 @@ button { cursor: pointer; }
     <button class="tab" role="tab" data-tab="all" id="tab-all" type="button"></button>
   </div>
 
+  <div class="chips" id="dirs" role="group" aria-label="වර්ගය">
+    <button class="chip" type="button" data-dir="all">සියල්ල</button>
+    <button class="chip" type="button" data-dir="out">මම දුන් ඒවා</button>
+    <button class="chip" type="button" data-dir="in">මම ගත් ඒවා</button>
+  </div>
+
   <input class="search" id="search" type="search" placeholder="නමෙන් සොයන්න" aria-label="නමෙන් සොයන්න" autocomplete="off">
 
   <ul class="list" id="list"></ul>
@@ -157,7 +181,7 @@ button { cursor: pointer; }
 <script>
 (function () {
   var KEY = "athmaru.v1";
-  var items = [], tab = "open", query = "", delId = null, toastTimer = null;
+  var items = [], tab = "open", dirF = "all", query = "", delId = null, toastTimer = null;
   var $ = function (s) { return document.querySelector(s); };
 
   function load() {
@@ -184,6 +208,7 @@ button { cursor: pointer; }
   var left = function (it) { return r2(it.amount - paid(it)); };
   var isDone = function (it) { return left(it) <= 0; };
   var lastPay = function (it) { return it.pays.reduce(function (m, p) { return p.d > m ? p.d : m; }, ""); };
+  var dirOf = function (it) { return it.dir === "in" ? "in" : "out"; };
   var isLate = function (it) { return !isDone(it) && it.due && it.due < today(); };
 
   function examples() {
@@ -208,25 +233,30 @@ button { cursor: pointer; }
   }
 
   function render() {
-    var open = items.filter(function (i) { return !isDone(i); });
-    var done = items.filter(isDone);
-    var total = r2(open.reduce(function (s, i) { return s + left(i); }, 0));
-    var people = {};
-    open.forEach(function (i) { people[i.name.trim().toLowerCase()] = 1; });
-    var late = open.filter(isLate).length;
+    var base = items.filter(function (i) { return dirF === "all" || dirOf(i) === dirF; });
+    var open = base.filter(function (i) { return !isDone(i); });
+    var done = base.filter(isDone);
+    var allOpen = items.filter(function (i) { return !isDone(i); });
+    var recv = allOpen.filter(function (i) { return dirOf(i) === "out"; });
+    var owe = allOpen.filter(function (i) { return dirOf(i) === "in"; });
+    var sumL = function (a) { return r2(a.reduce(function (s, i) { return s + left(i); }, 0)); };
+    var uniq = function (a) { var p = {}; a.forEach(function (i) { p[i.name.trim().toLowerCase()] = 1; }); return Object.keys(p).length; };
+    var late = allOpen.filter(isLate).length;
 
-    $("#sumAmt").textContent = "රු. " + fmt(total);
-    $("#sumMeta").innerHTML = "<span>" + Object.keys(people).length + " දෙනෙක්ගෙන්</span>" +
-      (late ? "<span>ප්‍රමාද වූ සටහන් " + late + "</span>" : "<span>ප්‍රමාද වූ ඒවා නැත</span>");
+    $("#sumAmt").textContent = "රු. " + fmt(sumL(recv));
+    $("#sumAmtIn").textContent = "රු. " + fmt(sumL(owe));
+    $("#sumMeta").innerHTML = "<span>ලැබිය යුතු " + uniq(recv) + " දෙනෙක්</span><span>ගෙවිය යුතු " + uniq(owe) + " දෙනෙක්</span>" +
+      (late ? "<span>ප්‍රමාද වූ සටහන් " + late + "</span>" : "");
 
-    $("#tab-open").innerHTML = "ලැබිය යුතු<span class='c'>" + open.length + "</span>";
+    $("#tab-open").innerHTML = "පියවිය යුතු<span class='c'>" + open.length + "</span>";
     $("#tab-done").innerHTML = "පියවූ<span class='c'>" + done.length + "</span>";
-    $("#tab-all").innerHTML = "සියල්ල<span class='c'>" + items.length + "</span>";
+    $("#tab-all").innerHTML = "සියල්ල<span class='c'>" + base.length + "</span>";
     ["open", "done", "all"].forEach(function (k) { $("#tab-" + k).setAttribute("aria-selected", String(tab === k)); });
+    Array.prototype.forEach.call(document.querySelectorAll("#dirs [data-dir]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-dir") === dirF)); });
 
     bkNotice();
     var q = query.trim().toLowerCase();
-    var shown = (tab === "open" ? open : tab === "done" ? done : items).filter(function (i) {
+    var shown = (tab === "open" ? open : tab === "done" ? done : base).filter(function (i) {
       return !q || i.name.toLowerCase().indexOf(q) !== -1;
     });
     shown = shown.slice().sort(function (a, b) {
@@ -240,7 +270,7 @@ button { cursor: pointer; }
     if (!shown.length) {
       var msg = q ? "“" + esc(query) + "” නමින් සටහනක් නැත." :
         tab === "done" ? "තවම පියවූ සටහන් නැත." :
-        "ආපහු ලැබිය යුතු ඒවා නැත. පහළ දකුණු කෙළවරේ ＋ බොත්තමෙන් එකතු කරන්න.";
+        "පියවිය යුතු ඒවා නැත. පහළ දකුණු කෙළවරේ ＋ බොත්තමෙන් එකතු කරන්න.";
       list.innerHTML = "<li class='empty'>" + msg + "</li>";
       return;
     }
@@ -248,31 +278,33 @@ button { cursor: pointer; }
   }
 
   function card(it) {
+    var inn = dirOf(it) === "in";
     var done = isDone(it), late = isLate(it), now = today();
     var n = diff(it.given, now);
-    var given = "දුන් දිනය " + it.given + " · " + (n <= 0 ? "අද" : "දින " + n + " කට පෙර");
+    var given = (inn ? "ගත් දිනය " : "දුන් දිනය ") + it.given + " · " + (n <= 0 ? "අද" : "දින " + n + " කට පෙර");
     var dueLine = "";
     if (done) {
-      dueLine = "<span class='badge ok'>පියවා ඇත</span> පියවූ දිනය " + lastPay(it);
+      dueLine = "<span class='badge ok'>පියවා ඇත</span> " + (inn ? "ගෙවූ දිනය " : "පියවූ දිනය ") + lastPay(it);
     } else if (it.due) {
       var dd = diff(now, it.due);
-      dueLine = dd < 0 ? "<span class='badge late'>දින " + (-dd) + " කින් ප්‍රමාදයි</span> පියවීමට එකඟ වූ දිනය " + it.due :
-        dd === 0 ? "<span class='badge late'>අද ආපහු දෙන්න ඇත</span>" :
-        "පියවීමට එකඟ වූ දිනය " + it.due + " (දින " + dd + " කින්)";
+      var dl = inn ? "ගෙවීමට එකඟ වූ දිනය " : "පියවීමට එකඟ වූ දිනය ";
+      dueLine = dd < 0 ? "<span class='badge late'>දින " + (-dd) + " කින් ප්‍රමාදයි</span> " + dl + it.due :
+        dd === 0 ? "<span class='badge late'>" + (inn ? "අද ගෙවිය යුතුයි" : "අද ආපහු පියවීමට ඇත") + "</span>" :
+        dl + it.due + " (දින " + dd + " කින්)";
     }
     var got = paid(it);
-    var partial = got > 0 && !done ? "මුළු රු. " + fmt(it.amount) + " · ලැබී ඇත රු. " + fmt(got) : "";
+    var partial = got > 0 && !done ? "මුළු රු. " + fmt(it.amount) + " · " + (inn ? "ගෙවා ඇත රු. " : "ලැබී ඇත රු. ") + fmt(got) : "";
     var pays = it.pays.length ? "<ul class='pays'>" + it.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (p) {
-      return "<li>" + p.d + " · රු. " + fmt(p.a) + " ලැබුණා</li>";
+      return "<li>" + p.d + " · රු. " + fmt(p.a) + (inn ? " ගෙව්වා" : " ලැබුණා") + "</li>";
     }).join("") + "</ul>" : "";
     var del = delId === it.id;
     return "<li class='card" + (done ? " done" : "") + (late ? " late" : "") + "'>" +
-      "<div class='row'><span class='name'>" + esc(it.name) + "</span><span class='amt'>රු. " + fmt(done ? it.amount : left(it)) + "</span></div>" +
+      "<div class='row'><span class='name'><span class='tag " + (inn ? "in" : "out") + "'>" + (inn ? "ගත්" : "දුන්") + "</span>" + esc(it.name) + "</span><span class='amt'>රු. " + fmt(done ? it.amount : left(it)) + "</span></div>" +
       "<div class='meta2'><span>" + given + "</span>" + (partial ? "<span>" + partial + "</span>" : "") + (dueLine ? "<span>" + dueLine + "</span>" : "") + "</div>" +
       (it.note ? "<div class='note'>" + esc(it.note) + "</div>" : "") + pays +
       "<div class='acts'>" +
-      (done ? "" : "<button class='btn main' type='button' data-act='pay' data-id='" + it.id + "'>ආපහු ලැබුණා</button>") +
-      (done ? "" : "<button class='btn' type='button' data-act='msg' data-id='" + it.id + "'>මතක් කිරීමේ පණිවිඩය</button>") +
+      (done ? "" : "<button class='btn main' type='button' data-act='pay' data-id='" + it.id + "'>" + (inn ? "ගෙව්වා" : "ආපහු ලැබුණා") + "</button>") +
+      (done || inn ? "" : "<button class='btn' type='button' data-act='msg' data-id='" + it.id + "'>මතක් කිරීමේ පණිවිඩය</button>") +
       "<button class='btn' type='button' data-act='edit' data-id='" + it.id + "'>වෙනස් කරන්න</button>" +
       "<button class='btn danger" + (del ? " sure" : "") + "' type='button' data-act='del' data-id='" + it.id + "'>" + (del ? "ස්ථිරයි, මකන්න" : "මකන්න") + "</button>" +
       "</div></li>";
@@ -287,19 +319,32 @@ button { cursor: pointer; }
   function setErr(m) { var e = $("#err"); if (e) e.textContent = m; }
 
   function formSheet(it) {
-    var edit = !!it;
+    var edit = !!it, cur = edit ? dirOf(it) : "out";
     openSheet(
       "<form id='form' novalidate><h2>" + (edit ? "සටහන වෙනස් කරන්න" : "අලුත් ගනුදෙනුවක්") + "</h2>" +
+      "<div class='field'><label id='f-dir-l'>ගනුදෙනුවේ වර්ගය</label><div class='seg' role='radiogroup' aria-labelledby='f-dir-l'>" +
+      "<label class='segopt'><input type='radio' name='f-dir' id='f-dir-out' value='out'" + (cur === "out" ? " checked" : "") + "><span>මම දුන්නා</span></label>" +
+      "<label class='segopt'><input type='radio' name='f-dir' id='f-dir-in' value='in'" + (cur === "in" ? " checked" : "") + "><span>මම ගත්තා</span></label></div></div>" +
       "<div class='field'><label for='f-name'>නම</label><input id='f-name' type='text' autocomplete='off' value='" + esc(edit ? it.name : "") + "'></div>" +
       "<div class='field'><label for='f-amount'>මුදල (රු.)</label><input id='f-amount' type='number' inputmode='decimal' step='0.01' min='0' value='" + (edit ? it.amount : "") + "'></div>" +
-      "<div class='field'><label for='f-given'>දුන් දිනය</label><input id='f-given' type='date' value='" + (edit ? it.given : today()) + "'></div>" +
-      "<div class='field'><label for='f-due'>පියවීමට එකඟ වූ දිනය (අවශ්‍ය නම්)</label><input id='f-due' type='date' value='" + (edit ? it.due || "" : "") + "'></div>" +
+      "<div class='field'><label for='f-given' id='l-given'>දුන් දිනය</label><input id='f-given' type='date' value='" + (edit ? it.given : today()) + "'></div>" +
+      "<div class='field'><label for='f-due' id='l-due'>පියවීමට එකඟ වූ දිනය (අවශ්‍ය නම්)</label><input id='f-due' type='date' value='" + (edit ? it.due || "" : "") + "'></div>" +
       "<div class='field'><label for='f-note'>සටහනක් (අවශ්‍ය නම්)</label><input id='f-note' type='text' autocomplete='off' value='" + esc(edit ? it.note || "" : "") + "'></div>" +
       "<p class='err' id='err'></p>" +
       "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='submit'>සුරකින්න</button></div></form>",
       "#f-name");
+    var curDir = function () { return $("#f-dir-in").checked ? "in" : "out"; };
+    var relabel = function () {
+      var inn = curDir() === "in";
+      $("#l-given").textContent = inn ? "ගත් දිනය" : "දුන් දිනය";
+      $("#l-due").textContent = (inn ? "ගෙවීමට එකඟ වූ දිනය" : "පියවීමට එකඟ වූ දිනය") + " (අවශ්‍ය නම්)";
+    };
+    relabel();
+    $("#f-dir-out").addEventListener("change", relabel);
+    $("#f-dir-in").addEventListener("change", relabel);
     $("#form").addEventListener("submit", function (e) {
       e.preventDefault();
+      var dir = curDir();
       var name = $("#f-name").value.trim(), amount = r2(parseFloat($("#f-amount").value));
       var given = $("#f-given").value, due = $("#f-due").value, note = $("#f-note").value.trim();
       if (!name) return setErr("නම ඇතුළත් කරන්න");
@@ -308,21 +353,22 @@ button { cursor: pointer; }
       if (due && due < given) return setErr("පියවීමට නියමිත දවස, ගත් දවසට කලින් විය නොහැක");
       if (edit) {
         if (amount < paid(it)) return setErr("දැනට ලැබී ඇති මුදලට (රු. " + fmt(paid(it)) + ") වඩා අඩු කළ නොහැක");
-        it.name = name; it.amount = amount; it.given = given; it.due = due; it.note = note;
+        it.name = name; it.amount = amount; it.given = given; it.due = due; it.note = note; it.dir = dir;
       } else {
         items = items.filter(function (i) { return !i.ex; });
-        items.push({ id: uid(), name: name, amount: amount, given: given, due: due, note: note, pays: [] });
+        items.push({ id: uid(), dir: dir, name: name, amount: amount, given: given, due: due, note: note, pays: [] });
       }
-      save(); closeSheet(); tab = "open"; render(); toast("සුරැකුණා");
+      save(); closeSheet(); tab = "open"; render(); toast("Saved");
     });
   }
 
   function paySheet(it) {
+    var inn = dirOf(it) === "in";
     openSheet(
-      "<form id='form' novalidate><h2>" + esc(it.name) + " – ආපහු ලැබුණා</h2>" +
-      "<p class='hint'>ඉතිරි මුදල රු. " + fmt(left(it)) + ". කොටසක් පමණක් ලැබුණා නම් ඒ මුදල ඇතුළත් කරන්න.</p>" +
-      "<div class='field'><label for='p-amount'>ලැබුණු මුදල (රු.)</label><input id='p-amount' type='number' inputmode='decimal' step='0.01' min='0' value='" + left(it) + "'></div>" +
-      "<div class='field'><label for='p-date'>පියවූ දිනය</label><input id='p-date' type='date' value='" + today() + "'></div>" +
+      "<form id='form' novalidate><h2>" + esc(it.name) + (inn ? " – ගෙව්වා" : " – ආපහු ලැබුණා") + "</h2>" +
+      "<p class='hint'>ඉතිරි මුදල රු. " + fmt(left(it)) + ". කොටසක් පමණක් " + (inn ? "ගෙව්වා" : "ලැබුණා") + " නම් ඒ මුදල ඇතුළත් කරන්න.</p>" +
+      "<div class='field'><label for='p-amount'>" + (inn ? "ගෙවූ මුදල (රු.)" : "ලැබුණු මුදල (රු.)") + "</label><input id='p-amount' type='number' inputmode='decimal' step='0.01' min='0' value='" + left(it) + "'></div>" +
+      "<div class='field'><label for='p-date'>" + (inn ? "ගෙවූ දිනය" : "පියවූ දිනය") + "</label><input id='p-date' type='date' value='" + today() + "'></div>" +
       "<p class='err' id='err'></p>" +
       "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='submit'>සුරකින්න</button></div></form>",
       "#p-amount");
@@ -331,10 +377,10 @@ button { cursor: pointer; }
       var a = r2(parseFloat($("#p-amount").value)), d = $("#p-date").value;
       if (!(a > 0)) return setErr("මුදල නිවැරදිව ඇතුළත් කරන්න");
       if (a > left(it)) return setErr("ඉතිරි මුදලට (රු. " + fmt(left(it)) + ") වඩා වැඩියි");
-      if (!d) return setErr("පියවූ දිනය තෝරන්න");
-      if (d < it.given) return setErr("පියවූ දිනය, ගත් දිනයට කලින් විය නොහැක");
+      if (!d) return setErr(inn ? "ගෙවූ දිනය තෝරන්න" : "පියවූ දිනය තෝරන්න");
+      if (d < it.given) return setErr((inn ? "ගෙවූ දිනය, ගත් දිනයට කලින් විය නොහැක" : "පියවූ දිනය, දුන් දිනයට කලින් විය නොහැක"));
       it.pays.push({ d: d, a: a }); save(); closeSheet(); render();
-      toast(isDone(it) ? "සම්පූර්ණයෙන් පියවුණා" : "කොටසක් ලැබුණා ලෙස සටහන් කළා");
+      toast(isDone(it) ? "සම්පූර්ණයෙන් පියවුණා" : (inn ? "කොටසක් ගෙවූ බව සටහන් කළා" : "කොටසක් ලැබුණා ලෙස සටහන් කළා"));
     });
   }
 
@@ -358,6 +404,7 @@ button { cursor: pointer; }
   /* ---------- events ---------- */
   $("#fab").addEventListener("click", function () { formSheet(null); });
   $("#tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) { tab = b.getAttribute("data-tab"); render(); } });
+  $("#dirs").addEventListener("click", function (e) { var b = e.target.closest("[data-dir]"); if (b) { dirF = b.getAttribute("data-dir"); render(); } });
   $("#search").addEventListener("input", function (e) { query = e.target.value; render(); });
   $("#overlay").addEventListener("click", function (e) { if (e.target.id === "overlay" || e.target.closest("[data-close]")) closeSheet(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#overlay").hidden) closeSheet(); });
@@ -397,7 +444,7 @@ button { cursor: pointer; }
     for (var k = 0; k < o.items.length; k++) {
       var i = o.items[k];
       if (!i || typeof i.name !== "string" || !(i.amount > 0) || typeof i.given !== "string" || !Array.isArray(i.pays)) return null;
-      out.push({ id: i.id || uid(), name: i.name, amount: r2(i.amount), given: i.given, due: typeof i.due === "string" ? i.due : "", note: typeof i.note === "string" ? i.note : "",
+      out.push({ id: i.id || uid(), dir: i.dir === "in" ? "in" : "out", name: i.name, amount: r2(i.amount), given: i.given, due: typeof i.due === "string" ? i.due : "", note: typeof i.note === "string" ? i.note : "",
         pays: i.pays.filter(function (p) { return p && typeof p.d === "string" && p.a > 0; }).map(function (p) { return { d: p.d, a: r2(p.a) }; }) });
     }
     return out;
@@ -406,7 +453,7 @@ button { cursor: pointer; }
     var last = lastBackup(), days = last ? diff(last, today()) : 999;
     var show = items.length > 0 && days >= 3;
     $("#bkNotice").hidden = !show;
-    if (show) $("#bkText").textContent = "⚠ Backup එකක් ගන්න. අන්තිමට Backup කළේ " + (last ? "දින " + days + " කට කලින්." : "කවදාවත් නැත.");
+    if (show) $("#bkText").textContent = "⚠ Backup එකක් ගන්න. අන්තිමට Backup කළේ " + (last ? "දින " + days + " කට කලින්." : "- තවම නැත.");
   }
   function copyBackup() {
     var text = backupText();
@@ -430,7 +477,7 @@ button { cursor: pointer; }
   function confirmRestore(list) {
     openSheet("<h2>Restore කරන්නද?</h2><p class='hint'>මේ Backup එකේ සටහන් " + list.length + " ක් තියෙනවා. දැනට ඇප් එකේ තියෙන සටහන් " + items.length + " ක් මේවායින් ප්‍රතිස්ථාපනය වෙනවා.</p>" +
       "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>අවලංගු කරන්න</button><button class='btn main' type='button' id='bk-go'>Restore කරන්න</button></div>");
-    $("#bk-go").addEventListener("click", function () { items = list; save(); markBackup(); closeSheet(); tab = "open"; render(); toast("Restore වුණා"); });
+    $("#bk-go").addEventListener("click", function () { items = list; save(); markBackup(); closeSheet(); tab = "open"; render(); toast("Restored"); });
   }
   function tryRestore(text) {
     var list = parseBackup(text);
@@ -450,7 +497,7 @@ button { cursor: pointer; }
       "<button class='btn' type='button' id='bk-restore'>Paste කළ Backup එක Restore කරන්න</button>" +
       "<p class='err' id='err'></p></div>" +
       "<div class='sec about'><img id='logo' src='logo.png' alt='' hidden><b>ගනු . දෙනු</b><span>Made by Nalin Ranasinghe</span><span>with Claude.ai</span><span>Version 1.0</span></div>" +
-      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>වසන්න</button></div>");
+      "<div class='sheet-acts'><button class='btn' type='button' data-close='1'>Close</button></div>");
     var lg = $("#logo"); lg.onload = function () { lg.hidden = false; };
     $("#bk-share").addEventListener("click", shareBackup);
     $("#bk-copy").addEventListener("click", copyBackup);
